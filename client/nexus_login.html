@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus Resume System — Login</title>
+<style>
+  :root{
+    --bg-deep:#0a1440;
+    --bg-mid:#28348f;
+    --bg-purple:#4a2789;
+    --accent-blue:#5b8dff;
+    --accent-violet:#9b6bff;
+    --ink:#171c3a;
+    --ink-soft:#565b82;
+    --logo-navy:#043258;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    width:100%; height:100%;
+    background:
+      radial-gradient(circle at 10% 12%, rgba(100,140,255,0.30), transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(160,100,255,0.28), transparent 48%),
+      linear-gradient(135deg, var(--bg-deep) 0%, var(--bg-mid) 48%, var(--bg-purple) 100%);
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    overflow:hidden;
+  }
+
+  .stage{ position:relative; width:100%; height:100vh; min-height:660px; margin:0 auto; overflow:hidden; }
+
+  .ambient{
+    position:absolute; inset:0;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.04), transparent 60%);
+    animation: driftGlow 12s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes driftGlow{ from{ opacity:.4; transform:scale(1); } to{ opacity:.8; transform:scale(1.04); } }
+
+  svg.flows{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* ---------- flow lines ---------- */
+  .flow-path{ fill:none; stroke-width:2.2; stroke-linecap:round; opacity:0.6; filter: drop-shadow(0 0 4px rgba(140,175,255,0.45)); animation: lineBreathe 4s ease-in-out infinite; }
+  .flow-path.candidate{ stroke:url(#gradCandidate); }
+  .flow-path.recruiter{ stroke:url(#gradRecruiter); }
+  @keyframes lineBreathe{ 0%,100%{ opacity:0.5; } 50%{ opacity:0.8; } }
+
+  .flow-pulse{
+    fill:none; stroke-width:3.4; stroke-linecap:round;
+    stroke-dasharray: 14 200;
+    animation: pulseFlow 2.6s linear infinite;
+    opacity:1;
+    filter: drop-shadow(0 0 8px rgba(255,255,255,0.95));
+  }
+  @keyframes pulseFlow{ from{ stroke-dashoffset:0; } to{ stroke-dashoffset:-428; } }
+
+  /* live traveling particles along the connecting lines */
+  .particle{
+    filter: drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 0 10px rgba(150,180,255,0.8));
+  }
+
+  /* ---------- flat solid node badges (no glass/blur) ---------- */
+  .node{ cursor:default; animation: nodeFloat 5.5s ease-in-out infinite; }
+  .node:nth-child(2n){ animation-duration: 6.2s; animation-delay: -1.4s; }
+  .node:nth-child(3n){ animation-duration: 4.8s; animation-delay: -2.6s; }
+  @keyframes nodeFloat{ 0%,100%{ translate: 0 0; } 50%{ translate: 0 -5px; } }
+
+  .node-shadow{ fill:rgba(4,8,30,0.4); filter:blur(5px); }
+  .node-glass{
+    fill:#ffffff;
+    stroke: rgba(10,20,60,0.08);
+    stroke-width:1;
+    filter: drop-shadow(0 6px 12px rgba(4,8,35,0.4));
+  }
+  .node-highlight{ display:none; }
+  .node-icon-stroke{ fill:none; stroke:#1c3a7a; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .node-icon-stroke.violet{ stroke:#5b3aa0; }
+  .node-label{ font-size:9.5px; font-weight:800; fill:#ffffff; text-anchor:middle; dominant-baseline:middle; letter-spacing:0.6px; }
+
+  /* solid colour accent badges (matches the CSCP / COPR chips in the reference) */
+  .node-badge-teal .node-glass{ fill:#0f9488; stroke:none; }
+  .node-badge-teal .node-icon-stroke{ stroke:#ffffff; }
+  .node-badge-violet .node-glass{ fill:#6d3fbf; stroke:none; }
+  .node-badge-violet .node-icon-stroke{ stroke:#ffffff; }
+
+  /* ---------- hub (logo) ---------- */
+  #hub{ cursor:pointer; }
+  .hub-glow{
+    fill: rgba(255,255,255,0.9);
+    filter: blur(20px);
+    opacity:0.5;
+    animation: hubPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes hubPulse{ 0%,100%{ opacity:0.38; } 50%{ opacity:0.72; } }
+
+  .hub-glass{
+    fill: rgba(255,255,255,0.14);
+    stroke: rgba(255,255,255,0.55);
+    stroke-width:1.6;
+    transition: transform .25s ease, fill .25s ease;
+    transform-origin: 655px 390px;
+  }
+  #hub:hover .hub-glass{ fill: rgba(255,255,255,0.22); transform: scale(1.05); }
+  #hub:active .hub-glass{ transform: scale(0.97); }
+
+  .hub-ring-outer{ fill:none; stroke:rgba(150,170,255,0.35); stroke-width:8; }
+
+  #hubLogoGroup{ transform-origin:655px 390px; }
+  #hubLogoGroup.rolling{ animation: rollLogo 0.85s cubic-bezier(.3,.9,.3,1); }
+  @keyframes rollLogo{
+    0%{ transform:rotate(0deg) scale(1); }
+    45%{ transform:rotate(200deg) scale(1.12); }
+    100%{ transform:rotate(360deg) scale(1); }
+  }
+
+  .hub-hint{
+    font-size:12px; font-weight:600; fill:rgba(255,255,255,0.75);
+    text-anchor:middle; letter-spacing:0.4px;
+    animation: hintFade 2.2s ease-in-out infinite;
+    transition: opacity .35s ease;
+  }
+  @keyframes hintFade{ 0%,100%{ opacity:0.45; } 50%{ opacity:0.95; } }
+  .hub-hint.hidden{ opacity:0 !important; animation:none; }
+
+  .beam{ stroke: url(#gradBeam); stroke-width:2; opacity:0; transition:opacity .4s ease; }
+  .beam.on{ opacity:0.75; }
+  .beam-pulse{
+    stroke:#dfe8ff; stroke-width:1.8; stroke-dasharray:5 40;
+    animation: pulseFlow 1.3s linear infinite;
+    opacity:0; transition:opacity .4s ease;
+  }
+  .beam-pulse.on{ opacity:1; }
+  .beam-particle{ opacity:0; transition:opacity .4s ease; }
+  .beam-particle.on{ opacity:1; }
+
+  /* ================= LOGIN CARD ================= */
+  .login-card{
+    position:absolute;
+    top:50%; left:68%;
+    width:min(360px, 30vw);
+    min-width:302px;
+    max-height:88vh;
+    overflow:auto;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(0.08) rotate(-12deg);
+    padding:28px 26px 22px;
+    border-radius:22px;
+    background:
+      linear-gradient(155deg, rgba(255,255,255,0.30), rgba(255,255,255,0.10) 55%, rgba(255,255,255,0.16)),
+      rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.45);
+    box-shadow:
+      0 25px 70px rgba(6, 8, 35, 0.55),
+      0 2px 0 rgba(255,255,255,0.5) inset,
+      0 -1px 0 rgba(255,255,255,0.08) inset;
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    opacity:0;
+    filter: blur(10px);
+    pointer-events:none;
+    z-index:5;
+    transition:
+      transform 0.85s cubic-bezier(0.34, 1.42, 0.4, 1),
+      opacity 0.5s ease,
+      filter 0.5s ease;
+  }
+  .login-card::before{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:22px;
+    background: linear-gradient(120deg, rgba(255,255,255,0.35) 0%, transparent 30%, transparent 70%, rgba(255,255,255,0.12) 100%);
+    pointer-events:none;
+    mix-blend-mode: overlay;
+  }
+  .login-card.open{
+    transform: translate(-50%,-50%) scale(1) rotate(0deg);
+    opacity:1; filter: blur(0px); pointer-events:auto;
+  }
+
+  .close-btn{
+    position:absolute; top:14px; right:14px;
+    width:26px; height:26px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:50%;
+    background: rgba(255,255,255,0.25);
+    border:1px solid rgba(255,255,255,0.4);
+    cursor:pointer; color:#2b2a52; font-size:14px; line-height:1;
+    transition: background .2s ease, transform .15s ease;
+    z-index:2;
+  }
+  .close-btn:hover{ background: rgba(255,255,255,0.45); transform: rotate(90deg); }
+
+  .card-logo{
+    width:56px; height:56px;
+    margin:0 auto 14px;
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow: 0 8px 20px rgba(4,50,88,0.45);
+    position:relative; z-index:1;
+  }
+  .card-logo svg{ display:block; width:100%; height:100%; }
+
+  h2.welcome{
+    margin:0; text-align:center;
+    font-size:21px; font-weight:800; color:#191734;
+    position:relative; z-index:1;
+  }
+  p.subtitle{
+    margin:6px 0 18px; text-align:center;
+    font-size:12.5px; color:#5c5a82; font-weight:500;
+    position:relative; z-index:1;
+  }
+
+  .tabs{
+    display:flex; gap:4px; padding:4px;
+    border-radius:12px;
+    background: rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.3);
+    margin-bottom:18px;
+    position:relative; z-index:1;
+  }
+  .tab{
+    flex:1; text-align:center;
+    padding:8px 6px;
+    border:none; border-radius:9px;
+    background:transparent;
+    font-size:13px; font-weight:700;
+    color:#c9d0f5;
+    cursor:pointer;
+    transition: background .25s ease, color .25s ease, box-shadow .25s ease;
+  }
+  .tab.active{
+    background: rgba(255,255,255,0.85);
+    color:#2646c8;
+    box-shadow: 0 4px 12px rgba(20,20,60,0.2);
+  }
+
+  form{ position:relative; z-index:1; }
+
+  label.field-label{
+    display:block; font-size:12px; font-weight:700;
+    color:#2a2750; margin:0 0 6px 2px;
+  }
+  .field{ position:relative; margin-bottom:14px; }
+  .field input[type=email], .field input[type=password], .field input[type=text]{
+    width:100%;
+    padding:11px 14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.55);
+    background: rgba(255,255,255,0.45);
+    backdrop-filter: blur(6px);
+    font-size:13.5px;
+    color:var(--ink);
+    outline:none;
+    transition: box-shadow .2s ease, background .2s ease, border-color .2s ease;
+  }
+  .field input::placeholder{ color:#7a7ea3; }
+  .field input:focus{
+    background: rgba(255,255,255,0.75);
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(91,141,255,0.25);
+  }
+  .field .toggle-pw{
+    position:absolute; right:12px; top:38px;
+    cursor:pointer; opacity:0.6; background:none; border:none; padding:0; line-height:0;
+  }
+  .field .toggle-pw:hover{ opacity:0.9; }
+
+  .error-msg{
+    display:none;
+    margin:6px 0 0 2px;
+    font-size:11px; font-weight:600;
+    color:#ff8a8a;
+  }
+  .field.invalid input{
+    border-color:#ff6b6b !important;
+    box-shadow: 0 0 0 3px rgba(255,107,107,0.18) !important;
+  }
+  .field.invalid .error-msg{ display:block; }
+
+  .form-status{
+    display:none;
+    margin:-4px 0 14px;
+    padding:9px 12px;
+    border-radius:10px;
+    font-size:12px; font-weight:600;
+    text-align:center;
+    position:relative; z-index:1;
+  }
+  .form-status.show{ display:block; }
+  .form-status.error{ background:rgba(255,90,90,0.16); color:#ffd2d2; border:1px solid rgba(255,120,120,0.35); }
+  .form-status.success{ background:rgba(90,220,150,0.16); color:#d3ffe6; border:1px solid rgba(120,220,170,0.35); }
+
+  .login-btn{
+    position:relative;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .login-btn:disabled{ opacity:0.75; cursor:not-allowed; transform:none !important; }
+  .btn-spinner{
+    display:none;
+    width:15px; height:15px;
+    border:2px solid rgba(255,255,255,0.4);
+    border-top-color:#fff;
+    border-radius:50%;
+    animation: spin 0.7s linear infinite;
+  }
+  .login-btn.loading .btn-label{ opacity:0.7; }
+  .login-btn.loading .btn-spinner{ display:inline-block; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .row-between{
+    display:flex; align-items:center; justify-content:space-between;
+    margin:2px 0 16px;
+    font-size:12px;
+  }
+  .remember{ display:flex; align-items:center; gap:6px; color:#33305c; font-weight:600; cursor:pointer; }
+  .remember input{ accent-color:#4d74ff; width:14px; height:14px; cursor:pointer; }
+  .row-between a{ color:#e7ecff; font-weight:700; text-decoration:none; }
+  .row-between a:hover{ text-decoration:underline; }
+
+  .login-btn{
+    width:100%; padding:12px; border:none; border-radius:12px;
+    background: linear-gradient(90deg, #4d74ff, #8a52ef);
+    color:#fff; font-size:14.5px; font-weight:700; letter-spacing:0.4px;
+    cursor:pointer; margin-top:2px;
+    box-shadow: 0 10px 24px rgba(70,90,255,0.4);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .login-btn:hover{ transform: translateY(-1px); box-shadow: 0 12px 28px rgba(70,90,255,0.55); filter:brightness(1.06); }
+  .login-btn:active{ transform: translateY(0); }
+
+  .google-btn{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.6);
+    background: rgba(255,255,255,0.55); backdrop-filter: blur(6px);
+    color:#2c2a4a; font-size:13.5px; font-weight:600; cursor:pointer;
+    margin-top:12px;
+    transition: background .2s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .google-btn:hover{ background: rgba(255,255,255,0.85); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0,0,0,0.18); }
+
+  .signup-row{ text-align:center; margin-top:16px; font-size:12px; color:#5c5a82; position:relative; z-index:1; }
+  .signup-row a{ color:#e7ecff; font-weight:700; text-decoration:none; }
+  .signup-row a:hover{ text-decoration:underline; }
+
+  footer.page-footer{
+    position:absolute; bottom:14px; left:0; right:0;
+    display:flex; justify-content:center; gap:22px;
+    font-size:11px; color: rgba(255,255,255,0.6); z-index:2;
+  }
+  footer.page-footer a{ color: rgba(255,255,255,0.72); text-decoration:none; }
+  footer.page-footer a:hover{ color:#fff; }
+
+  @media (max-width: 900px){ .login-card{ left:50%; width:min(340px, 86vw); } }
+
+  @media (prefers-reduced-motion: reduce){
+    .flow-pulse, .beam-pulse, .hub-glow, .ambient, .hub-hint{ animation:none !important; }
+    .login-card{ transition:none !important; }
+    #hubLogoGroup.rolling{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="ambient"></div>
+
+  <svg class="flows" id="flowsSvg" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="gradCandidate" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#9db8ff"/><stop offset="100%" stop-color="#ffffff"/>
+      </linearGradient>
+      <linearGradient id="gradRecruiter" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#c3a6ff"/><stop offset="100%" stop-color="#ffffff"/>
+      </linearGradient>
+      <linearGradient id="gradBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dbe6ff"/>
+      </linearGradient>
+
+      <!-- traced real Nexus logo (navy tile + white zigzag N) -->
+      <symbol id="nexusLogo" viewBox="0 0 1000 1000">
+        <rect width="1000" height="1000" fill="#043258"/>
+        <path fill="#ffffff" d="M 998.9 430.8 L 625.9 800.8 L 428.7 800.8 L 427.7 331.2 L 0 752.6 L 0 881.6 L 334.4 550.3 L 335.5 755.8 L 200.4 889.9 L 667.7 889.9 L 998.9 560.8 Z"/>
+        <path fill="#ffffff" d="M 0 551.4 L 373.0 183.4 L 572.3 183.4 L 573.4 652.0 L 998.9 228.5 L 998.9 98.5 L 668.8 424.5 L 666.7 226.4 L 800.6 93.3 L 334.4 93.3 L 0 423.5 Z"/>
+      </symbol>
+
+      <!-- professional line icons for flow nodes -->
+      <symbol id="iconPerson" viewBox="0 0 24 24">
+        <circle cx="12" cy="8.2" r="3.6"/>
+        <path d="M4.5 20c0-4.4 3.4-7.2 7.5-7.2s7.5 2.8 7.5 7.2"/>
+      </symbol>
+      <symbol id="iconBriefcase" viewBox="0 0 24 24">
+        <rect x="3" y="8" width="18" height="11" rx="2.2"/>
+        <path d="M8.5 8V6.2A2.2 2.2 0 0 1 10.7 4h2.6a2.2 2.2 0 0 1 2.2 2.2V8"/>
+        <path d="M3 13.2h18"/>
+      </symbol>
+      <symbol id="iconBuilding" viewBox="0 0 24 24">
+        <rect x="5" y="3.5" width="14" height="17" rx="1.2"/>
+        <path d="M9 8h1.4M13.6 8H15M9 11.6h1.4M13.6 11.6H15M9 15.2h1.4M13.6 15.2H15"/>
+      </symbol>
+
+      <!-- candidate / career-progress icon set -->
+      <symbol id="iconRocket" viewBox="0 0 24 24">
+        <path d="M12 2c3 2 4.5 5.5 4.5 9 0 2-1 4-1 4h-7s-1-2-1-4c0-3.5 1.5-7 4.5-9Z"/>
+        <circle cx="12" cy="9.2" r="1.7"/>
+        <path d="M8.5 15l-2.6 4M15.5 15l2.6 4"/>
+        <path d="M9.4 19h5.2"/>
+      </symbol>
+      <symbol id="iconGrowth" viewBox="0 0 24 24">
+        <path d="M3 17l5.5-5.5 3.5 3.5L20 7"/>
+        <path d="M14.5 7H20v5.5"/>
+      </symbol>
+      <symbol id="iconTrophy" viewBox="0 0 24 24">
+        <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/>
+        <path d="M8 5H5.5A2.5 2.5 0 0 0 8 9.5"/>
+        <path d="M16 5h2.5A2.5 2.5 0 0 1 16 9.5"/>
+        <path d="M12 13v3.5"/>
+        <path d="M9 20h6"/>
+        <path d="M10 20l.6-3.5h2.8l.6 3.5"/>
+      </symbol>
+      <symbol id="iconResume" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="14" height="18" rx="1.5"/>
+        <circle cx="12" cy="8.2" r="1.8"/>
+        <path d="M8.5 13h7M8.5 16h7M8.5 19h4"/>
+      </symbol>
+      <symbol id="iconTarget" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.3"/>
+        <circle cx="12" cy="12" r="4.8"/>
+        <circle cx="12" cy="12" r="1.3"/>
+      </symbol>
+
+      <!-- recruiter / HR / company icon set -->
+      <symbol id="iconBadge" viewBox="0 0 24 24">
+        <rect x="6" y="3" width="12" height="18" rx="2"/>
+        <circle cx="12" cy="10" r="3"/>
+        <path d="M8 17.3c0-2 1.8-3 4-3s4 1 4 3"/>
+        <path d="M10 3v2.4h4V3"/>
+      </symbol>
+      <symbol id="iconTeam" viewBox="0 0 24 24">
+        <circle cx="8.7" cy="8" r="3"/>
+        <path d="M2.7 20c0-3.6 2.7-5.8 6-5.8s6 2.2 6 5.8"/>
+        <circle cx="17.2" cy="8.6" r="2.4"/>
+        <path d="M15.4 14.7c2.6.2 4.8 2.1 4.8 5.3"/>
+      </symbol>
+      <symbol id="iconSearch" viewBox="0 0 24 24">
+        <circle cx="10.3" cy="10.3" r="6.1"/>
+        <path d="M14.8 14.8L20.5 20.5"/>
+      </symbol>
+      <symbol id="iconLink" viewBox="0 0 24 24">
+        <path d="M9 15l6-6"/>
+        <path d="M8 16.5l-2 2a3.2 3.2 0 0 1-4.5-4.5l3-3a3.2 3.2 0 0 1 4.5 0"/>
+        <path d="M16 7.5l2-2a3.2 3.2 0 0 1 4.5 4.5l-3 3a3.2 3.2 0 0 1-4.5 0"/>
+      </symbol>
+      <symbol id="iconChart" viewBox="0 0 24 24">
+        <path d="M3 20h18"/>
+        <rect x="5" y="12" width="3" height="8"/>
+        <rect x="10.5" y="7" width="3" height="13"/>
+        <rect x="16" y="15" width="3" height="5"/>
+      </symbol>
+
+      <radialGradient id="particleGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <!-- ===== CANDIDATE FLOW (upper-left) ===== -->
+    <g id="candidateFlows">
+      <path id="cf1" class="flow-path candidate" d="M -20 40  C 180 40, 260 90, 330 130 S 470 260, 560 330 S 610 360, 640 380"/>
+      <path id="cf2" class="flow-path candidate" d="M -20 100 C 160 100, 230 130, 300 160 S 460 270, 560 335 S 610 365, 640 385"/>
+      <path id="cf3" class="flow-path candidate" d="M -20 165 C 150 165, 210 175, 280 195 S 450 285, 555 340 S 605 370, 640 388"/>
+      <path id="cf4" class="flow-path candidate" d="M -20 230 C 140 230, 190 220, 250 225 S 430 300, 545 345 S 600 375, 640 392"/>
+      <path id="cf5" class="flow-path candidate" d="M -20 290 C 130 290, 175 260, 230 250 S 410 310, 535 350 S 595 378, 640 395"/>
+
+      <path class="flow-pulse" d="M -20 40  C 180 40, 260 90, 330 130 S 470 260, 560 330 S 610 360, 640 380"/>
+      <path class="flow-pulse" d="M -20 100 C 160 100, 230 130, 300 160 S 460 270, 560 335 S 610 365, 640 385" style="animation-delay:-0.7s"/>
+      <path class="flow-pulse" d="M -20 165 C 150 165, 210 175, 280 195 S 450 285, 555 340 S 605 370, 640 388" style="animation-delay:-1.4s"/>
+      <path class="flow-pulse" d="M -20 230 C 140 230, 190 220, 250 225 S 430 300, 545 345 S 600 375, 640 392" style="animation-delay:-2.1s"/>
+      <path class="flow-pulse" d="M -20 290 C 130 290, 175 260, 230 250 S 410 310, 535 350 S 595 378, 640 395" style="animation-delay:-2.8s"/>
+    </g>
+
+    <!-- ===== RECRUITER FLOW (lower-left) ===== -->
+    <g id="recruiterFlows">
+      <path id="rf1" class="flow-path recruiter" d="M -20 760 C 180 760, 250 700, 320 655 S 470 480, 560 430 S 610 410, 640 400"/>
+      <path id="rf2" class="flow-path recruiter" d="M -20 700 C 160 700, 220 650, 290 615 S 450 470, 555 425 S 605 405, 640 396"/>
+      <path id="rf3" class="flow-path recruiter" d="M -20 635 C 150 635, 205 600, 270 575 S 440 460, 545 420 S 600 402, 640 393"/>
+      <path id="rf4" class="flow-path recruiter" d="M -20 575 C 140 575, 190 555, 250 540 S 425 445, 535 415 S 595 400, 640 391"/>
+      <path id="rf5" class="flow-path recruiter" d="M -20 515 C 130 515, 175 505, 230 500 S 410 435, 525 410 S 590 398, 640 389"/>
+
+      <path class="flow-pulse" d="M -20 760 C 180 760, 250 700, 320 655 S 470 480, 560 430 S 610 410, 640 400" style="animation-delay:-0.5s"/>
+      <path class="flow-pulse" d="M -20 700 C 160 700, 220 650, 290 615 S 450 470, 555 425 S 605 405, 640 396" style="animation-delay:-1.1s"/>
+      <path class="flow-pulse" d="M -20 635 C 150 635, 205 600, 270 575 S 440 460, 545 420 S 600 402, 640 393" style="animation-delay:-1.7s"/>
+      <path class="flow-pulse" d="M -20 575 C 140 575, 190 555, 250 540 S 425 445, 535 415 S 595 400, 640 391" style="animation-delay:-2.2s"/>
+      <path class="flow-pulse" d="M -20 515 C 130 515, 175 505, 230 500 S 410 435, 525 410 S 590 398, 640 389" style="animation-delay:-2.6s"/>
+    </g>
+
+    <!-- live traveling particles riding along a few of the flow lines -->
+    <g id="liveParticles">
+      <circle class="particle" r="4.5" fill="url(#particleGlow)"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#cf1"/></animateMotion></circle>
+      <circle class="particle" r="4" fill="url(#particleGlow)"><animateMotion dur="3.7s" begin="-0.8s" repeatCount="indefinite"><mpath href="#cf2"/></animateMotion></circle>
+      <circle class="particle" r="4" fill="url(#particleGlow)"><animateMotion dur="4s" begin="-1.3s" repeatCount="indefinite"><mpath href="#cf3"/></animateMotion></circle>
+      <circle class="particle" r="3.6" fill="url(#particleGlow)"><animateMotion dur="3.5s" begin="-1.9s" repeatCount="indefinite"><mpath href="#cf4"/></animateMotion></circle>
+      <circle class="particle" r="3.6" fill="url(#particleGlow)"><animateMotion dur="3.6s" begin="-2.4s" repeatCount="indefinite"><mpath href="#cf5"/></animateMotion></circle>
+
+      <circle class="particle" r="4.5" fill="url(#particleGlow)"><animateMotion dur="3.4s" begin="-0.6s" repeatCount="indefinite"><mpath href="#rf1"/></animateMotion></circle>
+      <circle class="particle" r="4" fill="url(#particleGlow)"><animateMotion dur="3.8s" begin="-1.2s" repeatCount="indefinite"><mpath href="#rf2"/></animateMotion></circle>
+      <circle class="particle" r="4" fill="url(#particleGlow)"><animateMotion dur="3.9s" begin="-2s" repeatCount="indefinite"><mpath href="#rf3"/></animateMotion></circle>
+      <circle class="particle" r="3.6" fill="url(#particleGlow)"><animateMotion dur="3.5s" begin="-2.5s" repeatCount="indefinite"><mpath href="#rf4"/></animateMotion></circle>
+      <circle class="particle" r="3.6" fill="url(#particleGlow)"><animateMotion dur="3.3s" begin="-1.6s" repeatCount="indefinite"><mpath href="#rf5"/></animateMotion></circle>
+    </g>
+
+    <!-- connecting mesh between candidate nodes -->
+    <!-- Candidate glass badges — career growth, success & job-application icons -->
+    <g id="candidateNodes">
+      <g class="node" transform="translate(70,40)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="25" ry="22"/>
+        <circle class="node-glass" r="26"/>
+        <ellipse class="node-highlight" cx="-9" cy="-10" rx="11" ry="7.5"/>
+        <use href="#iconRocket" class="node-icon-stroke" x="-11" y="-11" width="22" height="22"/>
+      </g>
+      <g class="node" transform="translate(190,74)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="24" ry="21"/>
+        <circle class="node-glass" r="25"/>
+        <ellipse class="node-highlight" cx="-8.5" cy="-9.5" rx="10.5" ry="7"/>
+        <use href="#iconGrowth" class="node-icon-stroke" x="-10.5" y="-10.5" width="21" height="21"/>
+      </g>
+      <g class="node" transform="translate(305,135)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="26" ry="23"/>
+        <circle class="node-glass" r="27"/>
+        <ellipse class="node-highlight" cx="-9.5" cy="-10.5" rx="11.5" ry="8"/>
+        <use href="#iconTrophy" class="node-icon-stroke" x="-11.5" y="-11.5" width="23" height="23"/>
+      </g>
+      <g class="node" transform="translate(53,170)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="23" ry="20"/>
+        <circle class="node-glass" r="24"/>
+        <ellipse class="node-highlight" cx="-8" cy="-9" rx="10" ry="6.5"/>
+        <use href="#iconResume" class="node-icon-stroke" x="-10" y="-10" width="20" height="20"/>
+      </g>
+      <g class="node" transform="translate(178,200)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="23" ry="20"/>
+        <circle class="node-glass" r="24"/>
+        <ellipse class="node-highlight" cx="-8" cy="-9" rx="10" ry="6.5"/>
+        <use href="#iconTarget" class="node-icon-stroke" x="-10" y="-10" width="20" height="20"/>
+      </g>
+      <g class="node" transform="translate(58,238)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="21" ry="18"/>
+        <circle class="node-glass" r="22"/>
+        <ellipse class="node-highlight" cx="-7" cy="-8" rx="9" ry="6"/>
+        <use href="#iconBriefcase" class="node-icon-stroke" x="-9" y="-9" width="18" height="18"/>
+      </g>
+      <g class="node" transform="translate(151,259)">
+        <ellipse class="node-shadow" cx="2" cy="6" rx="21" ry="18"/>
+        <circle class="node-glass" r="22"/>
+        <ellipse class="node-highlight" cx="-7" cy="-8" rx="9" ry="6"/>
+        <use href="#iconPerson" class="node-icon-stroke" x="-9" y="-9" width="18" height="18"/>
+      </g>
+    </g>
+
+    <!-- connecting mesh between recruiter / company nodes -->
+    <!-- Recruiter glass badges — HR & company icons -->
+    <g id="recruiterNodes">
+      <g class="node" transform="translate(70,760)">
+        <ellipse class="node-shadow" cx="2" cy="-6" rx="25" ry="22"/>
+        <circle class="node-glass" r="26"/>
+        <ellipse class="node-highlight" cx="-9" cy="-10" rx="11" ry="7.5"/>
+        <use href="#iconBuilding" class="node-icon-stroke violet" x="-11" y="-11" width="22" height="22"/>
+      </g>
+      <g class="node node-badge-teal" transform="translate(188,702)">
+        <ellipse class="node-shadow" cx="2" cy="-8" rx="24" ry="21"/>
+        <circle class="node-glass" r="25"/>
+        <use href="#iconBadge" class="node-icon-stroke violet" x="-9.5" y="-12" width="19" height="19"/>
+        <text class="node-label" y="15">CSCP</text>
+      </g>
+      <g class="node node-badge-violet" transform="translate(78,655)">
+        <ellipse class="node-shadow" cx="2" cy="-8" rx="24" ry="21"/>
+        <circle class="node-glass" r="25"/>
+        <use href="#iconTeam" class="node-icon-stroke violet" x="-9.5" y="-12" width="19" height="19"/>
+        <text class="node-label" y="15">COPR</text>
+      </g>
+      <g class="node" transform="translate(262,656)">
+        <ellipse class="node-shadow" cx="2" cy="-6" rx="26" ry="23"/>
+        <circle class="node-glass" r="27"/>
+        <ellipse class="node-highlight" cx="-9.5" cy="-10.5" rx="11.5" ry="8"/>
+        <use href="#iconSearch" class="node-icon-stroke violet" x="-11.5" y="-11.5" width="23" height="23"/>
+      </g>
+      <g class="node" transform="translate(302,578)">
+        <ellipse class="node-shadow" cx="2" cy="-6" rx="23" ry="20"/>
+        <circle class="node-glass" r="24"/>
+        <ellipse class="node-highlight" cx="-8" cy="-9" rx="10" ry="6.5"/>
+        <use href="#iconLink" class="node-icon-stroke violet" x="-10" y="-10" width="20" height="20"/>
+      </g>
+      <g class="node" transform="translate(148,540)">
+        <ellipse class="node-shadow" cx="2" cy="-6" rx="21" ry="18"/>
+        <circle class="node-glass" r="22"/>
+        <ellipse class="node-highlight" cx="-7" cy="-8" rx="9" ry="6"/>
+        <use href="#iconBriefcase" class="node-icon-stroke violet" x="-9" y="-9" width="18" height="18"/>
+      </g>
+      <g class="node" transform="translate(229,503)">
+        <ellipse class="node-shadow" cx="2" cy="-6" rx="21" ry="18"/>
+        <circle class="node-glass" r="22"/>
+        <ellipse class="node-highlight" cx="-7" cy="-8" rx="9" ry="6"/>
+        <use href="#iconChart" class="node-icon-stroke violet" x="-9" y="-9" width="18" height="18"/>
+      </g>
+    </g>
+
+    <!-- Beam from hub to card, with a live traveling particle -->
+    <line class="beam" id="beamLine" x1="690" y1="390" x2="1010" y2="390"/>
+    <line class="beam-pulse" id="beamPulse" x1="690" y1="390" x2="1010" y2="390"/>
+    <path id="beamPath" d="M 690 390 L 1010 390" fill="none" opacity="0"/>
+    <circle class="particle beam-particle" id="beamParticle" r="4.5" fill="url(#particleGlow)">
+      <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#beamPath"/></animateMotion>
+    </circle>
+
+    <!-- Hub : click to open login -->
+    <g id="hub">
+      <circle class="hub-glow" cx="655" cy="390" r="62"/>
+      <circle class="hub-ring-outer" cx="655" cy="390" r="48"/>
+      <circle class="hub-glass" cx="655" cy="390" r="48"/>
+      <g id="hubLogoGroup">
+        <clipPath id="hubClip"><rect x="626" y="361" width="58" height="58" rx="12"/></clipPath>
+        <g clip-path="url(#hubClip)">
+          <use href="#nexusLogo" x="626" y="361" width="58" height="58"/>
+        </g>
+      </g>
+      <text class="hub-hint" id="hubHint" x="655" y="462">Click to Login</text>
+    </g>
+  </svg>
+
+  <!-- ===== Login Card ===== -->
+  <div class="login-card" id="loginCard">
+    <div class="close-btn" id="closeBtn">✕</div>
+
+    <div class="card-logo">
+      <svg viewBox="0 0 1000 1000"><use href="#nexusLogo"/></svg>
+    </div>
+
+    <h2 class="welcome">Welcome back</h2>
+    <p class="subtitle">Sign in to your account</p>
+
+    <div class="tabs">
+      <button type="button" class="tab active" id="tabCandidate">Candidate</button>
+      <button type="button" class="tab" id="tabRecruiter">Recruiter</button>
+    </div>
+
+    <form id="loginForm" autocomplete="off" novalidate>
+      <div class="field" id="emailField">
+        <label class="field-label">Email</label>
+        <input id="emailInput" type="email" placeholder="you@example.com" required>
+        <span class="error-msg" id="emailError"></span>
+      </div>
+      <div class="field" id="passwordField">
+        <label class="field-label">Password</label>
+        <input id="pwInput" type="password" placeholder="••••••••" required>
+        <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a4f74" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <span class="error-msg" id="passwordError"></span>
+      </div>
+
+      <div class="row-between">
+        <label class="remember"><input type="checkbox" id="rememberInput"> Remember me</label>
+        <a href="#" id="forgotLink">Forgot password?</a>
+      </div>
+
+      <div class="form-status" id="formStatus"></div>
+
+      <button type="submit" class="login-btn" id="loginBtn">
+        <span class="btn-label">Sign In</span>
+        <span class="btn-spinner" id="btnSpinner"></span>
+      </button>
+
+      <button type="button" class="google-btn" id="googleBtn">
+        <svg width="18" height="18" viewBox="0 0 48 48">
+          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.4-3.5z"/>
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.4 18.9 12 24 12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4C29.6 35.4 27 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.6 5.1C9.6 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.6 5.4C41.6 35.8 44 30.4 44 24c0-1.2-.1-2.4-.4-3.5z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+    </form>
+
+    <div class="signup-row">Don't have an account? <a href="/nexus_register.html" id="signupLink">Sign up</a></div>
+  </div>
+
+  <footer class="page-footer">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Service</a>
+    <span>© 2026 Nexus Corp.</span>
+  </footer>
+</div>
+
+<script>
+  /* =====================================================================
+     INTEGRATION CONFIG — this is the only section you need to edit to
+     wire this login page up to your existing project/dashboard.
+     ===================================================================== */
+  const CONFIG = {
+    // Base URL of your backend API. Leave as '' to run in DEMO MODE
+    // (no real network call — it simulates a successful login so you
+    // can test the flow and redirects before your API is ready).
+    apiBaseUrl: '',
+
+    // Endpoint your login form POSTs to: `${apiBaseUrl}${endpoints.login}`
+    // Expected POST body:  { email, password, role }  (role: "candidate" | "recruiter")
+    // Expected JSON response on success: { success: true, token: "...", redirectUrl: "..." }
+    // Expected JSON response on failure: { success: false, message: "Invalid credentials" }
+    endpoints: {
+      login: '/api/auth/login'
+    },
+
+    // Where to send the user after a successful login.
+    // If your API response includes its own `redirectUrl`, that takes
+    // priority over these defaults.
+    redirects: {
+      candidate: '/#/candidate',
+      recruiter: '/#/recruiter',
+      forgotPassword: '/#/forgot-password',
+      signup: '/nexus_register.html',
+      googleOAuth: '/api/auth/google'
+    },
+
+    // true  -> no backend required yet, form "succeeds" after a short delay
+    // false -> performs a real fetch() to apiBaseUrl + endpoints.login
+    demoMode: false
+  };
+  /* ===================================================================== */
+
+  const stage = document.getElementById('stage');
+  const svg = document.getElementById('flowsSvg');
+  const card = document.getElementById('loginCard');
+  const hub = document.getElementById('hub');
+  const hubLogoGroup = document.getElementById('hubLogoGroup');
+  const hubHint = document.getElementById('hubHint');
+  const closeBtn = document.getElementById('closeBtn');
+  const beamLine = document.getElementById('beamLine');
+  const beamPulse = document.getElementById('beamPulse');
+  const beamParticle = document.getElementById('beamParticle');
+
+  function hubScreenCenter(){
+    const stageRect = stage.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const scale = Math.max(stageRect.width / vb.width, stageRect.height / vb.height);
+    const renderedW = vb.width * scale, renderedH = vb.height * scale;
+    const offsetX = (stageRect.width - renderedW) / 2;
+    const offsetY = (stageRect.height - renderedH) / 2;
+    return { x: offsetX + 655 * scale, y: offsetY + 390 * scale, stageRect };
+  }
+
+  function setCardOrigin(){
+    const { x: hubX, y: hubY, stageRect } = hubScreenCenter();
+    const cardRect = card.getBoundingClientRect();
+    const cardCenterX = cardRect.left - stageRect.left + cardRect.width / 2;
+    const cardCenterY = cardRect.top - stageRect.top + cardRect.height / 2;
+    card.style.setProperty('--dx', (hubX - cardCenterX) + 'px');
+    card.style.setProperty('--dy', (hubY - cardCenterY) + 'px');
+  }
+
+  function rollLogo(){
+    hubLogoGroup.classList.remove('rolling');
+    void hubLogoGroup.getBBox(); // force reflow so animation can retrigger
+    hubLogoGroup.classList.add('rolling');
+  }
+
+  function openCard(){
+    setCardOrigin();
+    requestAnimationFrame(() => {
+      card.classList.add('open');
+      hubHint.classList.add('hidden');
+      beamLine.classList.add('on');
+      beamPulse.classList.add('on');
+      beamParticle.classList.add('on');
+    });
+  }
+
+  function closeCard(){
+    setCardOrigin();
+    card.classList.remove('open');
+    hubHint.classList.remove('hidden');
+    beamLine.classList.remove('on');
+    beamPulse.classList.remove('on');
+    beamParticle.classList.remove('on');
+  }
+
+  setCardOrigin();
+
+  hub.addEventListener('click', () => {
+    rollLogo();
+    if (card.classList.contains('open')) closeCard(); else openCard();
+  });
+  closeBtn.addEventListener('click', (e) => { e.stopPropagation(); rollLogo(); closeCard(); });
+
+  const pwInput = document.getElementById('pwInput');
+  document.getElementById('togglePw').addEventListener('click', () => {
+    pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
+  });
+
+  /* ---------- role tabs ---------- */
+  const tabCandidate = document.getElementById('tabCandidate');
+  const tabRecruiter = document.getElementById('tabRecruiter');
+  tabCandidate.addEventListener('click', () => {
+    tabCandidate.classList.add('active');
+    tabRecruiter.classList.remove('active');
+    clearStatus();
+  });
+  tabRecruiter.addEventListener('click', () => {
+    tabRecruiter.classList.add('active');
+    tabCandidate.classList.remove('active');
+    clearStatus();
+  });
+  function currentRole(){
+    return tabRecruiter.classList.contains('active') ? 'recruiter' : 'candidate';
+  }
+
+  /* ---------- safe storage (works standalone; degrades gracefully
+     inside the Claude.ai preview sandbox where localStorage is blocked) ---------- */
+  const memoryStore = {};
+  const safeStorage = {
+    get(key){
+      try { return window.localStorage.getItem(key); }
+      catch(e){ return memoryStore[key] ?? null; }
+    },
+    set(key, value){
+      try { window.localStorage.setItem(key, value); }
+      catch(e){ memoryStore[key] = value; }
+    },
+    remove(key){
+      try { window.localStorage.removeItem(key); }
+      catch(e){ delete memoryStore[key]; }
+    }
+  };
+
+  /* ---------- form elements ---------- */
+  const loginForm = document.getElementById('loginForm');
+  const emailField = document.getElementById('emailField');
+  const emailInput = document.getElementById('emailInput');
+  const emailError = document.getElementById('emailError');
+  const passwordField = document.getElementById('passwordField');
+  const passwordError = document.getElementById('passwordError');
+  const rememberInput = document.getElementById('rememberInput');
+  const formStatus = document.getElementById('formStatus');
+  const loginBtn = document.getElementById('loginBtn');
+
+  // prefill remembered email, if any
+  const rememberedEmail = safeStorage.get('nexus_remember_email');
+  if (rememberedEmail){
+    emailInput.value = rememberedEmail;
+    rememberInput.checked = true;
+  }
+
+  function clearStatus(){
+    formStatus.classList.remove('show', 'error', 'success');
+    formStatus.textContent = '';
+  }
+  function setFieldError(fieldEl, errorEl, message){
+    fieldEl.classList.add('invalid');
+    errorEl.textContent = message;
+  }
+  function clearFieldError(fieldEl, errorEl){
+    fieldEl.classList.remove('invalid');
+    errorEl.textContent = '';
+  }
+  function showStatus(message, type){
+    formStatus.textContent = message;
+    formStatus.classList.remove('error', 'success');
+    formStatus.classList.add('show', type);
+  }
+  function setLoading(isLoading){
+    loginBtn.disabled = isLoading;
+    loginBtn.classList.toggle('loading', isLoading);
+  }
+  function isValidEmail(value){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  emailInput.addEventListener('input', () => clearFieldError(emailField, emailError));
+  pwInput.addEventListener('input', () => clearFieldError(passwordField, passwordError));
+
+  function validateForm(){
+    let valid = true;
+    clearFieldError(emailField, emailError);
+    clearFieldError(passwordField, passwordError);
+
+    if (!emailInput.value.trim()){
+      setFieldError(emailField, emailError, 'Email is required');
+      valid = false;
+    } else if (!isValidEmail(emailInput.value.trim())){
+      setFieldError(emailField, emailError, 'Enter a valid email address');
+      valid = false;
+    }
+
+    if (!pwInput.value){
+      setFieldError(passwordField, passwordError, 'Password is required');
+      valid = false;
+    } else if (pwInput.value.length < 6){
+      setFieldError(passwordField, passwordError, 'Password must be at least 6 characters');
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function redirectAfterLogin(role, serverRedirectUrl){
+    const url = serverRedirectUrl || CONFIG.redirects[role] || CONFIG.redirects.candidate;
+    window.location.href = url;
+  }
+
+  async function performLogin(payload){
+    if (CONFIG.demoMode){
+      // Simulated network delay so the loading state is visible while testing.
+      await new Promise(resolve => setTimeout(resolve, 900));
+      return { success: true };
+    }
+
+    const response = await fetch(CONFIG.apiBaseUrl + CONFIG.endpoints.login, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    let data = {};
+    try { data = await response.json(); } catch(e){ /* non-JSON response */ }
+
+    if (!response.ok || data.success === false){
+      throw new Error(data.message || 'Invalid email or password');
+    }
+    return data;
+  }
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearStatus();
+    if (!validateForm()) return;
+
+    const role = currentRole();
+    const payload = {
+      email: emailInput.value.trim(),
+      password: pwInput.value,
+      role
+    };
+
+    setLoading(true);
+    try {
+      const data = await performLogin(payload);
+
+      if (data.token) {
+        safeStorage.set('nexus_auth_token', data.token);
+        try {
+          window.localStorage.setItem('token', data.token);
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+      if (data.user) {
+        try {
+          window.localStorage.setItem('user', JSON.stringify(data.user));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+      if (rememberInput.checked) safeStorage.set('nexus_remember_email', payload.email);
+      else safeStorage.remove('nexus_remember_email');
+
+      showStatus('Signed in — redirecting…', 'success');
+      setTimeout(() => redirectAfterLogin(role, data.redirectUrl), 500);
+    } catch (err) {
+      showStatus(err.message || 'Unable to sign in. Please try again.', 'error');
+      setLoading(false);
+    }
+  });
+
+  /* ---------- Google OAuth ---------- */
+  document.getElementById('googleBtn').addEventListener('click', () => {
+    if (CONFIG.demoMode){
+      showStatus('Demo mode — set CONFIG.apiBaseUrl to enable Google sign-in.', 'error');
+      return;
+    }
+    window.location.href = CONFIG.apiBaseUrl + CONFIG.redirects.googleOAuth;
+  });
+
+  /* ---------- forgot password / sign up links ---------- */
+  document.getElementById('forgotLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    window.location.href = CONFIG.redirects.forgotPassword;
+  });
+  document.getElementById('signupLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    window.localStorage.removeItem('token');
+    window.localStorage.removeItem('user');
+    safeStorage.remove('nexus_auth_token');
+    window.location.href = CONFIG.redirects.signup;
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(setCardOrigin, 150);
+  });
+</script>
+
+</body>
+</html>
